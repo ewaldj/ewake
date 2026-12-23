@@ -1,6 +1,6 @@
 # ewake
 
-**Download (1.7.0):**
+**Download (1.8.0):**
 [macOS](https://github.com/ewaldj/ewake/raw/main/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-arm64.zip) ·
@@ -20,6 +20,7 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 - Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
 - Status check via ICMP and up to 3 TCP ports per host (default 3389)
 - Shutdown of Windows (WinRM or SSH) and Linux (SSH, sudo) hosts
+- Backup and restore of the configuration
 - UI in English (default) and German
 
 ## Requirements
@@ -115,6 +116,14 @@ Get-CimInstance Win32_Service -Filter "Name='WinRM'" | Select-Object Name, State
 ```
 
 The user needs administrator rights on the target.
+
+## Backup and restore
+
+Settings › Configuration:
+
+- **Backup …** saves hosts, groups, settings and credentials (without passwords) as a JSON file.
+- **Restore …** replaces the whole configuration. The previous data file is kept as `hosts.json.before-restore-<time>` and can be restored the same way.
+- Passwords are not part of the backup. On another computer, enter them again under Credentials.
 
 ## Data and security
 

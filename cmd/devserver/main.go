@@ -20,7 +20,7 @@ const addr = "127.0.0.1:8765"
 
 const shim = `<script>
 const call=(m)=>async(...a)=>{const r=await fetch('/call/'+m,{method:'POST',body:JSON.stringify(a)});const j=await r.json();if(j.error)throw j.error;return j.result};
-window.go={core:{Service:new Proxy({},{get:(_,m)=>call(m)})},main:{App:{OpenListFile:async()=>{throw 'File dialog only in the app'},OpenKeyFile:async()=>{throw 'File dialog only in the app'}}}};
+window.go={core:{Service:new Proxy({},{get:(_,m)=>call(m)})},main:{App:{OpenListFile:async()=>{throw 'File dialog only in the app'},OpenKeyFile:async()=>{throw 'File dialog only in the app'},SaveBackupFile:async()=>{throw 'File dialog only in the app'},OpenBackupFile:async()=>{throw 'File dialog only in the app'}}}};
 window.runtime={BrowserOpenURL:u=>{window.opened=u},EventsOn:(n,f)=>{new EventSource('/events').onmessage=e=>f(JSON.parse(e.data))}};
 </script>`
 

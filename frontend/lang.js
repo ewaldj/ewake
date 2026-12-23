@@ -175,6 +175,21 @@ const UI_DE = {
   'Status': 'Status',
   'Version': 'Version',
   'Filter': 'Filter',
+  'Configuration': 'Konfiguration',
+  'Save backup': 'Backup speichern',
+  'Open backup': 'Backup öffnen',
+  'ewake backup': 'ewake-Backup',
+  'Backup saved: %1': 'Backup gespeichert: %1',
+  'Backup …': 'Backup …',
+  'Restore …': 'Wiederherstellen …',
+  'Hosts, groups, settings and credentials without passwords.': 'Hosts, Gruppen, Einstellungen und Zugangsdaten ohne Kennwörter.',
+  'Restore this backup?': 'Dieses Backup wiederherstellen?',
+  'Created: %1': 'Erstellt: %1',
+  'Contents: hosts (%1), groups (%2), credentials (%3)': 'Inhalt: Hosts (%1), Gruppen (%2), Zugangsdaten (%3)',
+  'This replaces the current configuration with %1 hosts. The current data file is kept as a copy.': 'Das ersetzt die aktuelle Konfiguration mit %1 Hosts. Die aktuelle Datendatei bleibt als Kopie erhalten.',
+  'Passwords are not part of the backup. On this computer, stored passwords keep working; on another computer, enter them again under “Credentials”.': 'Kennwörter sind nicht im Backup enthalten. Auf diesem Rechner gelten die gespeicherten weiter, auf einem anderen unter „Zugangsdaten“ neu eingeben.',
+  'Restore': 'Wiederherstellen',
+  'Configuration restored': 'Konfiguration wiederhergestellt',
 };
 // Messages from the core. %m1: the inserted value is a message itself.
 const CORE_DE = {
@@ -258,6 +273,9 @@ const CORE_DE = {
   'Access denied: the user needs administrator rights': 'Zugriff verweigert: Der Benutzer braucht Administratorrechte',
   'Invalid MAC address %1': 'Ungültige MAC-Adresse %1',
   'Invalid broadcast address %1': 'Ungültige Broadcast-Adresse %1',
+  'This file is not an ewake backup': 'Diese Datei ist kein ewake-Backup',
+  'This backup was created by a newer version of ewake': 'Dieses Backup stammt von einer neueren ewake-Version',
+  'The backup is damaged: %1': 'Das Backup ist beschädigt: %m1',
 };
 
 let lang = 'en';

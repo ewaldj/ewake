@@ -61,7 +61,7 @@ textarea{resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-
 .prev th{position:sticky;top:0;background:var(--panel);color:var(--dim);font-size:12px}
 .imp{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
 .imp label{color:var(--dim)}
-#toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);max-width:80vw;padding:9px 16px;border-radius:8px;background:var(--text);color:var(--bg);z-index:9}
+#toast{position:fixed;inset:auto auto 56px 50%;margin:0;border:0;transform:translateX(-50%);max-width:80vw;padding:9px 16px;border-radius:8px;background:var(--text);color:var(--bg);z-index:9}
 h3{font-size:13px;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .prev input{width:15px;height:15px;accent-color:var(--accent)}
 .prev .warn{color:var(--off);font-weight:600}

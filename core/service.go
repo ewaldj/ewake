@@ -295,7 +295,7 @@ func (s *Service) MoveHosts(ids []string, groupID string) error {
 	})
 }
 
-func (s *Service) SaveSettings(n Settings) error {
+func cleanSettings(n *Settings) error {
 	b, err := cleanBroadcasts(n.Broadcasts)
 	if err != nil {
 		return err
@@ -316,6 +316,13 @@ func (s *Service) SaveSettings(n Settings) error {
 	case "en", "de":
 	default:
 		return errors.New("Unknown language")
+	}
+	return nil
+}
+
+func (s *Service) SaveSettings(n Settings) error {
+	if err := cleanSettings(&n); err != nil {
+		return err
 	}
 	return s.change(func(d *data) error { d.Settings = n; return nil })
 }

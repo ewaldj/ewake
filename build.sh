@@ -30,4 +30,5 @@ rm -rf $T
 for a in amd64 arm64; do rm -f ewake-windows-$a.zip; zip -qX ewake-windows-$a.zip ewake-windows-$a.exe; done
 mkdir -p ../download; cp ewake-macos.zip ewake-windows-{amd64,arm64}.zip ../download/
 cd ../download; shasum -a 256 *.zip > SHA256SUMS)
+sed -i '' "s/^\*\*Download ([0-9.]*):/**Download ($V):/" README.md
 ls -lh dist download

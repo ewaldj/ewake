@@ -23,7 +23,8 @@ function el(tag, props = {}, ...children) {
 const msg = e => M(typeof e === 'string' ? e : (e && e.message) || String(e));
 let toastTimer;
 function toast(t) {
-  $('toast').textContent = t; $('toast').hidden = false;
+  const e = $('toast'); e.textContent = t; e.hidden = false;
+  if (e.showPopover) { e.popover = 'manual'; e.hidePopover(); e.showPopover(); } // above open dialogs
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 5000);
 }
 const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(msg(e)); } };
@@ -402,10 +403,27 @@ function settingsDialog() {
     }) }, T('Add local networks')))),
     field(T('Waiting time (s)'), wt, T('How long to wait for the host after waking or shutting down.')),
     field(T('Check interval (s)'), ci, T('Regular check of all hosts. 0 turns it off.')),
+    el('div', { className: 'f' }, el('label', {}, T('Configuration')), el('div', { className: 'pick' },
+      el('button', { type: 'button', onclick: guard(async () => { const p = await native.SaveBackupFile(T('Save backup'), T('ewake backup')); if (p) toast(T('Backup saved: %1', p)); }) }, T('Backup …')),
+      el('button', { type: 'button', onclick: guard(async () => { const t = await native.OpenBackupFile(T('Open backup'), T('ewake backup'), T('All files')); if (t) await restoreDialog(t); }) }, T('Restore …'))),
+      el('small', {}, T('Hosts, groups, settings and credentials without passwords.'))),
     field(T('Data file'), el('input', { type: 'text', value: S.dataPath, readOnly: true }))
   ], [{ label: T('About'), run: () => { $('about').showModal(); return false; } }, 'grow', cancel, { label: T('Save'), primary: true, run: async () => {
     await api.SaveSettings({ broadcasts: lines(bc.value), wakeTimeout: Math.trunc(+wt.value), checkInterval: Math.trunc(+ci.value), language: lg.value }); await reload();
   } }]);
+}
+
+// Opens above the settings, which close after a restore because their values are outdated.
+async function restoreDialog(text) {
+  const i = await api.CheckBackup(text), d = i.created && new Date(i.created);
+  dialog(T('Restore this backup?'), [
+    d && !isNaN(d) ? el('p', {}, T('Created: %1', d.toLocaleString(lang))) : null,
+    el('p', {}, T('Contents: hosts (%1), groups (%2), credentials (%3)', i.hosts, i.groups, i.credentials)),
+    el('p', {}, T('This replaces the current configuration with %1 hosts. The current data file is kept as a copy.', S.hosts.length)),
+    el('p', { className: 'dim' }, T('Passwords are not part of the backup. On this computer, stored passwords keep working; on another computer, enter them again under “Credentials”.'))
+  ].filter(Boolean), ['grow', cancel, { label: T('Restore'), danger: true, run: async () => {
+    await api.RestoreBackup(text); selected.clear(); await reload(); $('dlg').close(); toast(T('Configuration restored'));
+  } }], false, $('sub'));
 }
 
 function bulkDialog(ids) {

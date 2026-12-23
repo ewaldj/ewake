@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	goruntime "runtime"
+	"time"
 
 	"github.com/ewaldj/ewake/core"
 
@@ -19,7 +20,10 @@ import (
 //go:embed frontend
 var assets embed.FS
 
-type App struct{ ctx context.Context }
+type App struct {
+	ctx context.Context
+	svc *core.Service
+}
 
 // OpenListFile shows the file dialog and returns the text ("" = cancelled).
 func (a *App) OpenListFile(title, lists, all string) (string, error) {
@@ -41,6 +45,34 @@ func (a *App) OpenKeyFile(title string) (string, error) {
 	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: title, ShowHiddenFiles: true})
 }
 
+// SaveBackupFile asks for a target and writes the backup; it returns the path
+// ("" = cancelled).
+func (a *App) SaveBackupFile(title, kind string) (string, error) {
+	p, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title: title, DefaultFilename: "ewake-backup-" + time.Now().Format("2006-01-02") + ".json",
+		Filters: []runtime.FileFilter{{DisplayName: kind + " (*.json)", Pattern: "*.json"}},
+	})
+	if err != nil || p == "" {
+		return "", err
+	}
+	return p, a.svc.WriteBackupFile(p)
+}
+
+// OpenBackupFile returns the content of the chosen file ("" = cancelled).
+func (a *App) OpenBackupFile(title, kind, all string) (string, error) {
+	p, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: title,
+		Filters: []runtime.FileFilter{
+			{DisplayName: kind + " (*.json)", Pattern: "*.json"},
+			{DisplayName: all + " (*.*)", Pattern: "*.*"}, // also for hosts.json.before-restore-…
+		},
+	})
+	if err != nil || p == "" {
+		return "", err
+	}
+	return core.ReadListFile(p)
+}
+
 func main() {
 	path, err := core.DefaultPath()
 	if err != nil {
@@ -54,7 +86,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	app := &App{}
+	app := &App{svc: svc}
 	opts := &options.App{
 		Title: "ewake", Width: 1180, Height: 740, MinWidth: 980, MinHeight: 460,
 		AssetServer: &assetserver.Options{Assets: front},

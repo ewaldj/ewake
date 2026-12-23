@@ -87,6 +87,12 @@ func load(path string) (d data, warn string, err error) {
 		}
 		return defaults(), fmt.Sprintf("The host file was damaged and has been saved as %s", bak), nil
 	}
+	migrate(&d)
+	return d, "", nil
+}
+
+// migrate brings data of older versions up to date.
+func migrate(d *data) {
 	if d.Version < 2 {
 		if d.Settings.CheckInterval == 60 { // old default
 			d.Settings.CheckInterval = 5
@@ -99,7 +105,6 @@ func load(path string) (d data, warn string, err error) {
 		}
 		setMethod(&d.Hosts[i])
 	}
-	return d, "", nil
 }
 
 func save(path string, d data) error {
