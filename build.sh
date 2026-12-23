@@ -24,4 +24,10 @@ codesign --force --sign - $T/ewake.app
 rm -rf "$APP"; mv $T/ewake.app "$APP"; mv $T/ewake-windows-*.exe dist/
 rm -f dist/ewake-macos.zip; ditto -c -k --norsrc --keepParent "$APP" dist/ewake-macos.zip
 rm -rf $T
-ls -lh dist
+
+# Files for the download links in the README
+(cd dist
+for a in amd64 arm64; do rm -f ewake-windows-$a.zip; zip -qX ewake-windows-$a.zip ewake-windows-$a.exe; done
+mkdir -p ../download; cp ewake-macos.zip ewake-windows-{amd64,arm64}.zip ../download/
+cd ../download; shasum -a 256 *.zip > SHA256SUMS)
+ls -lh dist download

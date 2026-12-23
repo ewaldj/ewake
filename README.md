@@ -1,6 +1,10 @@
-<img src="build/icon/ewake-logo.png" width="96" alt="ewake icon">
-
 # ewake
+
+**Download (1.7.0):**
+[macOS](https://github.com/ewaldj/ewake/raw/main/download/ewake-macos.zip) ·
+[Windows x64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-amd64.zip) ·
+[Windows ARM64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-arm64.zip) ·
+[SHA-256](https://github.com/ewaldj/ewake/raw/main/download/SHA256SUMS)
 
 Wake on LAN manager for macOS and Windows. Wakes, checks and shuts down many hosts from one window.
 
@@ -27,6 +31,13 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 
 No admin rights needed to run ewake.
 
+## Installation
+
+Unzip and start, no installer. The programs are not signed by a registered developer, so the system may ask at the first start:
+
+- macOS: System Settings › Privacy & Security › Open Anyway
+- Windows: More info › Run anyway
+
 ## Build
 
 Needs a Mac with Go 1.27.4 or later and the Xcode command line tools. No Node.js required.
@@ -40,10 +51,10 @@ cd ewake
 | Output in `dist/` | System |
 |---|---|
 | `ewake.app`, `ewake-macos.zip` | macOS, universal |
-| `ewake-windows-amd64.exe` | Windows, Intel/AMD 64 bit |
-| `ewake-windows-arm64.exe` | Windows, ARM64 |
+| `ewake-windows-amd64.exe`, `.zip` | Windows, Intel/AMD 64 bit |
+| `ewake-windows-arm64.exe`, `.zip` | Windows, ARM64 |
 
-The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
+The ZIP files and `SHA256SUMS` are also copied to `download/`. The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
 
 ## MAC list
 
