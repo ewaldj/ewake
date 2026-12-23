@@ -5,6 +5,7 @@ const UI_DE = {
   'Select group %1': 'Gruppe %1 auswählen',
   'Select %1': '%1 auswählen',
   'Wake %1': '%1 wecken',
+  'Shut down %1': '%1 herunterfahren',
   'Wake': 'Wecken',
   'Shut down': 'Herunterfahren',
   '%1 hosts · %2 online': '%1 Hosts · %2 online',

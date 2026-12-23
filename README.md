@@ -1,6 +1,6 @@
 # ewake
 
-**Download (1.8.0):**
+**Download (1.9.0):**
 [macOS](https://github.com/ewaldj/ewake/raw/main/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-arm64.zip) ·
@@ -19,7 +19,7 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 - MAC addresses in any common format (`:` `.` `-` or no separator)
 - Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
 - Status check via ICMP and up to 3 TCP ports per host (default 3389)
-- Shutdown of Windows (WinRM or SSH) and Linux (SSH, sudo) hosts
+- Shutdown of Windows (WinRM or SSH) and Linux (SSH, sudo) hosts, with a button in the row of each online host
 - Backup and restore of the configuration
 - UI in English (default) and German
 

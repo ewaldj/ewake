@@ -88,7 +88,7 @@ func main() {
 	}
 	app := &App{svc: svc}
 	opts := &options.App{
-		Title: "ewake", Width: 1180, Height: 740, MinWidth: 980, MinHeight: 460,
+		Title: "ewake", Width: 1180, Height: 740, MinWidth: 1020, MinHeight: 460,
 		AssetServer: &assetserver.Options{Assets: front},
 		OnStartup: func(ctx context.Context) {
 			app.ctx = ctx

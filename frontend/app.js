@@ -122,6 +122,7 @@ function hostRow(h, depth) {
     el('span', { title: h.address, className: h.address ? '' : 'dim' }, h.address || T('by name')),
     el('span', { className: 'dim', title: [h.description, h.location, h.notes].filter(Boolean).join('\n') }, [h.description, h.location].filter(Boolean).join(' · ')),
     el('span', { className: 'acts' },
+      el('button', { className: 'off', onclick: () => shutdownDialog([h.id]), 'aria-label': T('Shut down %1', h.name) }, T('Shut down')),
       el('button', { onclick: () => wake([h.id]), 'aria-label': T('Wake %1', h.name) }, T('Wake'))));
   row.addEventListener('contextmenu', e => openMenu(e, hostMenu(h)));
   paintStatus(row.children[2], S.status[h.id]);
