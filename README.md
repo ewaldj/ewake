@@ -98,6 +98,22 @@ Enable WinRM once on the Windows PC (PowerShell as administrator):
 Enable-PSRemoting -Force
 ```
 
+WinRM uses a delayed automatic start by default: the service starts about 2 minutes after boot. Until then the host is already online, but shutdown via WinRM fails with "WinRM is not reachable".
+
+To start WinRM without delay (PowerShell as administrator):
+
+```powershell
+sc.exe config WinRM start= auto
+```
+
+The space after `start=` is required. `sc.exe config WinRM start= delayed-auto` restores the default.
+
+Check the setting (`DelayedAutoStart` should be `False`):
+
+```powershell
+Get-CimInstance Win32_Service -Filter "Name='WinRM'" | Select-Object Name, State, StartMode, DelayedAutoStart
+```
+
 The user needs administrator rights on the target.
 
 ## Data and security
