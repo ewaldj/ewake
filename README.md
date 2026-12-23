@@ -116,3 +116,7 @@ EWAKE_DATA=/tmp/hosts.json go run ./cmd/devserver # UI in a browser: http://127.
 ## About
 
 ![About dialog](docs/img/about.png)
+
+## License
+
+Copyright (C) 2026 Ewald Jeitler. [GPL-3.0](LICENSE)
