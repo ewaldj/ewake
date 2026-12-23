@@ -1,1 +1,118 @@
+<img src="build/icon/ewake-logo.png" width="96" alt="ewake icon">
+
 # ewake
+
+Wake on LAN manager for macOS and Windows. Wakes, checks and shuts down many hosts from one window.
+
+Written by Ewald Jeitler — <https://www.jeitler.cc>
+
+![ewake main window](docs/img/main.png)
+
+## Features
+
+- Hosts in a tree of groups, with filter and multi-select
+- Wake one host, a selection, a group or a pasted MAC list
+- MAC addresses in any common format (`:` `.` `-` or no separator)
+- Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
+- Status check via ICMP and up to 3 TCP ports per host (default 3389)
+- Shutdown of Windows (WinRM or SSH) and Linux (SSH, sudo) hosts
+- UI in English (default) and German
+
+## Requirements
+
+| System | Version |
+|---|---|
+| macOS | 13 or later, Apple Silicon and Intel |
+| Windows | 10 or later, x64 or ARM64, WebView2 Runtime |
+
+No admin rights needed to run ewake.
+
+## Build
+
+Needs a Mac with Go 1.27.4 or later and the Xcode command line tools. No Node.js required.
+
+```sh
+git clone https://github.com/ewaldj/ewake.git
+cd ewake
+./build.sh
+```
+
+| Output in `dist/` | System |
+|---|---|
+| `ewake.app`, `ewake-macos.zip` | macOS, universal |
+| `ewake-windows-amd64.exe` | Windows, Intel/AMD 64 bit |
+| `ewake-windows-arm64.exe` | Windows, ARM64 |
+
+The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
+
+## MAC list
+
+One MAC address per line. An IP or FQDN on the same line is used for the status check. `#` starts a comment.
+
+```text
+00:11:22:33:44:55
+0011.2233.4456  192.168.1.10
+001122334457;pc3.example.com;PC3;Reception
+```
+
+The list can be woken directly or imported as hosts.
+
+## Broadcast addresses
+
+| Entry | Meaning |
+|---|---|
+| `192.168.1.255` | UDP port 9 |
+| `192.168.1.255:7` | other port |
+| `192.168.1.0/24` | broadcast is calculated |
+
+`255.255.255.255` is sent on every active interface. Each packet is sent 3 times.
+
+## Status check
+
+- A host is online if it answers ping or if at least one TCP port is open.
+- Hosts are checked before waking; running hosts are not woken again.
+- Default interval: 5 s (`0` = off).
+- IPv4 only.
+
+## Shutdown
+
+| Target | Method | Default port | Command |
+|---|---|---|---|
+| Windows | WinRM (NTLM, encrypted messages) or SSH | 5985 / 22 | `shutdown /s /t 0` |
+| Linux | SSH with password or key | 22 | `/sbin/shutdown -h now`, via `sudo` if not root |
+
+Enable WinRM once on the Windows PC (PowerShell as administrator):
+
+```powershell
+Enable-PSRemoting -Force
+```
+
+The user needs administrator rights on the target.
+
+## Data and security
+
+- Hosts and settings: plain text, readable only by the user on macOS
+  - macOS: `~/Library/Application Support/WakeOnLAN/hosts.json`
+  - Windows: `%AppData%\WakeOnLAN\hosts.json`
+- Passwords: macOS keychain or Windows Credential Manager, never in `hosts.json`
+- SSH: the host key fingerprint must be confirmed on first contact; a changed key is reported
+- WinRM: uses HTTP; messages are encrypted, but the identity of the server is not verified
+
+## Development
+
+```sh
+go test ./core                                    # tests
+EWAKE_DATA=/tmp/hosts.json go run ./cmd/devserver # UI in a browser: http://127.0.0.1:8765
+./build/icon/build.sh                             # rebuild icons and Windows resources
+```
+
+| Path | Content |
+|---|---|
+| `main.go` | app window ([Wails](https://wails.io)) |
+| `core/` | Wake on LAN, checks, shutdown, storage |
+| `frontend/` | UI in HTML, CSS and JavaScript; German texts in `lang.js` |
+| `build/icon/` | icon generator |
+
+## About
+
+![About dialog](docs/img/about.png)
