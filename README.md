@@ -1,6 +1,6 @@
 # ewake
 
-**Download (1.9.0):**
+**Download (1.9.1):**
 [macOS](https://github.com/ewaldj/ewake/raw/main/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-arm64.zip) ·
@@ -20,6 +20,7 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 - Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
 - Status check via ICMP and up to 3 TCP ports per host (default 3389)
 - Shutdown of Windows (WinRM or SSH) and Linux (SSH, sudo) hosts, with a button in the row of each online host
+- Number of online hosts on the Dock icon (macOS) and the taskbar icon (Windows)
 - Backup and restore of the configuration
 - UI in English (default) and German
 
@@ -85,6 +86,7 @@ The list can be woken directly or imported as hosts.
 - Hosts are checked before waking; running hosts are not woken again.
 - Default interval: 5 s (`0` = off).
 - IPv4 only.
+- The number on the app icon counts the online hosts and is hidden at 0. Windows shows "99+" above 99 and needs "Show badges on taskbar apps" turned on in the taskbar settings (default).
 
 ## Shutdown
 

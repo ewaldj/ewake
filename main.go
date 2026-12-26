@@ -93,6 +93,7 @@ func main() {
 		OnStartup: func(ctx context.Context) {
 			app.ctx = ctx
 			core.Run(ctx, svc, func(s core.Status) { runtime.EventsEmit(ctx, "status", s) })
+			go runBadge(ctx, svc)
 		},
 		Bind: []interface{}{app, svc},
 	}
