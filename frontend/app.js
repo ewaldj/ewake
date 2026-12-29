@@ -45,21 +45,25 @@ function groupPath(id) {
 const stateOf = h => (S.status[h.id] || {}).state || 'none';
 
 function matcher() {
-  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), fs = $('fstate').value;
-  if (!words.length && !fs) return null;
+  const words = id => $(id).value.toLowerCase().split(/\s+/).filter(Boolean);
+  const q = words('q'), name = words('fname'), mac = words('fmac'), addr = words('faddr'), desc = words('fdesc'), fs = $('fstate').value;
+  if (!fs && ![q, name, mac, addr, desc].some(w => w.length)) return null;
+  const has = (ws, ...texts) => { const t = texts.join('\n').toLowerCase(); return ws.every(w => t.includes(w)); };
   const paths = {};
   return h => {
     const st = stateOf(h);
     if (fs && (fs === 'other' ? ['online', 'offline', 'waking', 'stopping'].includes(st) : fs === 'busy' ? !['waking', 'stopping'].includes(st) : st !== fs)) return false;
     const path = paths[h.groupId] ??= groupPath(h.groupId);
+    const hmac = key(h.mac);
+    if (!has(name, h.name, path) || !has(addr, h.address) || !has(desc, h.description, h.location, h.notes) || !hmac.includes(key(mac.join('')))) return false;
     const text = [h.name, h.mac, h.address, h.description, h.location, h.notes, path].join('\n').toLowerCase();
-    const mac = key(h.mac);
-    return words.every(w => text.includes(w) || (/^[0-9a-f:.\-]+$/.test(w) && key(w).length > 1 && mac.includes(key(w)) && !/^\d{1,3}(\.\d{0,3}){1,3}$/.test(w)));
+    return q.every(w => text.includes(w) || (/^[0-9a-f:.\-]+$/.test(w) && key(w).length > 1 && hmac.includes(key(w)) && !/^\d{1,3}(\.\d{0,3}){1,3}$/.test(w)));
   };
 }
 
 function render() {
   const match = matcher();
+  $('fclear').hidden = !match;
   kids = {};
   const at = id => kids[id] ??= { groups: [], hosts: [] };
   for (const g of S.groups) at(g.parentId).groups.push(g);
@@ -408,10 +412,23 @@ function settingsDialog() {
       el('button', { type: 'button', onclick: guard(async () => { const p = await native.SaveBackupFile(T('Save backup'), T('ewake backup')); if (p) toast(T('Backup saved: %1', p)); }) }, T('Backup …')),
       el('button', { type: 'button', onclick: guard(async () => { const t = await native.OpenBackupFile(T('Open backup'), T('ewake backup'), T('All files')); if (t) await restoreDialog(t); }) }, T('Restore …'))),
       el('small', {}, T('Hosts, groups, settings and credentials without passwords.'))),
-    field(T('Data file'), el('input', { type: 'text', value: S.dataPath, readOnly: true }))
-  ], [{ label: T('About'), run: () => { $('about').showModal(); return false; } }, 'grow', cancel, { label: T('Save'), primary: true, run: async () => {
+    field(T('Data file'), el('input', { type: 'text', value: S.dataPath, readOnly: true })),
+    native.SignOut ? el('div', { className: 'f' }, el('label', {}, T('Account')), el('div', { className: 'pick' },
+      el('button', { type: 'button', onclick: passwordDialog }, T('Change password …')), el('button', { type: 'button', onclick: guard(() => native.SignOut()) }, T('Sign out')))) : null
+  ].filter(Boolean), [{ label: T('About'), run: () => { $('about').showModal(); return false; } }, 'grow', cancel, { label: T('Save'), primary: true, run: async () => {
     await api.SaveSettings({ broadcasts: lines(bc.value), wakeTimeout: Math.trunc(+wt.value), checkInterval: Math.trunc(+ci.value), language: lg.value }); await reload();
   } }]);
+}
+
+// ewake-server only
+function passwordDialog() {
+  const pw = a => el('input', { type: 'password', autocomplete: a, required: true });
+  const old = pw('current-password'), one = pw('new-password'), two = pw('new-password');
+  dialog(T('Change password'), [field(T('Current password'), old), field(T('New password'), one, T('At least 10 characters. All other browsers are signed out.')), field(T('Repeat'), two)],
+    ['grow', cancel, { label: T('Save'), primary: true, run: async () => {
+      if (one.value !== two.value) throw T('The new passwords are different');
+      await native.ChangePassword(old.value, one.value); toast(T('Password changed'));
+    } }], false, $('sub'));
 }
 
 // Opens above the settings, which close after a restore because their values are outdated.
@@ -445,7 +462,7 @@ function credsDialog() {
   const rows = [...S.credentials].sort((a, b) => cmp(a.name, b.name)).map(c => el('tr', {}, el('td', {}, c.name), el('td', {}, c.username), el('td', {}, c.keyPath ? T('SSH key') : T('Password')),
     el('td', {}, String(S.hosts.filter(h => h.credentialId === c.id).length)), el('td', {}, el('button', { type: 'button', onclick: () => credDialog(c) }, T('Edit')))));
   dialog(T('Credentials'), [
-    el('p', { className: 'dim', style: 'margin:0' }, T('For shutting down hosts. Passwords are stored encrypted in the keychain (macOS) or Credential Manager (Windows), not in the host file.')),
+    el('p', { className: 'dim', style: 'margin:0' }, native.SignOut ? T('For shutting down hosts. Passwords are stored encrypted on the server, not in the host file.') : T('For shutting down hosts. Passwords are stored encrypted in the keychain (macOS) or Credential Manager (Windows), not in the host file.')),
     rows.length ? el('div', { className: 'prev' }, el('table', {}, el('thead', {}, el('tr', {}, ...[T('Name'), T('User'), T('Sign-in'), T('Hosts'), ''].map(t => el('th', {}, t)))), el('tbody', {}, ...rows))) : el('p', {}, T('No credentials yet.'))
   ], [{ label: T('Close') }, 'grow', { label: T('New …'), primary: true, run: () => { credDialog(); return false; } }]);
 }
@@ -518,7 +535,9 @@ function moveDialog(ids) {
   dialog(ids.length === 1 ? T('Move 1 host') : T('Move %1 hosts', ids.length), [field(T('To'), g)], ['grow', cancel, { label: T('Move'), primary: true, run: async () => { await api.MoveHosts(ids, g.value); await reload(); } }]);
 }
 $('all').onchange = e => pick(visible, e.target.checked);
-let qt; $('q').oninput = () => { clearTimeout(qt); qt = setTimeout(render, 120); };
+const filters = ['q', 'fname', 'fmac', 'faddr', 'fdesc'];
+let qt; for (const id of filters) $(id).oninput = () => { clearTimeout(qt); qt = setTimeout(render, 120); };
+$('fclear').onclick = () => { for (const id of [...filters, 'fstate']) $(id).value = ''; render(); $('q').focus(); };
 $('fstate').onchange = render;
 $('expand').onclick = () => { closed.clear(); saveClosed(); render(); };
 $('collapse').onclick = () => { S.groups.forEach(g => closed.add(g.id)); saveClosed(); render(); };

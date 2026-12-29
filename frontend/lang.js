@@ -161,6 +161,11 @@ const UI_DE = {
   'Shut down …': 'Herunterfahren …',
   'Filter by name, MAC, IP, description, group …': 'Filtern nach Name, MAC, IP, Beschreibung, Gruppe …',
   'Filter by status': 'Status filtern',
+  'Filter by name or group': 'Nach Name oder Gruppe filtern',
+  'Filter by MAC address': 'Nach MAC-Adresse filtern',
+  'Filter by IP or DNS name': 'Nach IP oder DNS-Name filtern',
+  'Filter by description': 'Nach Beschreibung filtern',
+  'Clear filters': 'Filter löschen',
   'All states': 'Alle Status',
   'In progress': 'In Arbeit',
   'No result': 'Ohne Ergebnis',
@@ -191,6 +196,19 @@ const UI_DE = {
   'Passwords are not part of the backup. On this computer, stored passwords keep working; on another computer, enter them again under “Credentials”.': 'Kennwörter sind nicht im Backup enthalten. Auf diesem Rechner gelten die gespeicherten weiter, auf einem anderen unter „Zugangsdaten“ neu eingeben.',
   'Restore': 'Wiederherstellen',
   'Configuration restored': 'Konfiguration wiederhergestellt',
+  'Account': 'Konto',
+  'Sign in': 'Anmelden',
+  'Sign out': 'Abmelden',
+  'Change password …': 'Kennwort ändern …',
+  'Change password': 'Kennwort ändern',
+  'Current password': 'Aktuelles Kennwort',
+  'New password': 'Neues Kennwort',
+  'Repeat': 'Wiederholen',
+  'At least 10 characters. All other browsers are signed out.': 'Mindestens 10 Zeichen. Alle anderen Browser werden abgemeldet.',
+  'The new passwords are different': 'Die neuen Kennwörter sind verschieden',
+  'Password changed': 'Kennwort geändert',
+  'The server cannot be reached': 'Der Server ist nicht erreichbar',
+  'For shutting down hosts. Passwords are stored encrypted on the server, not in the host file.': 'Zum Herunterfahren von Hosts. Kennwörter werden verschlüsselt auf dem Server gespeichert, nicht in der Host-Datei.',
 };
 // Messages from the core. %m1: the inserted value is a message itself.
 const CORE_DE = {
@@ -277,6 +295,12 @@ const CORE_DE = {
   'This file is not an ewake backup': 'Diese Datei ist kein ewake-Backup',
   'This backup was created by a newer version of ewake': 'Dieses Backup stammt von einer neueren ewake-Version',
   'The backup is damaged: %1': 'Das Backup ist beschädigt: %m1',
+  'The stored password cannot be decrypted': 'Das gespeicherte Kennwort kann nicht entschlüsselt werden',
+  'Too many attempts, please wait %1 s': 'Zu viele Versuche, bitte %1 s warten',
+  'Wrong user name or password': 'Benutzername oder Kennwort falsch',
+  'Please choose a password with at least %1 characters': 'Bitte ein Kennwort mit mindestens %1 Zeichen wählen',
+  'The password is too long': 'Das Kennwort ist zu lang',
+  'This is not a private SSH key in OpenSSH or PEM format': 'Das ist kein privater SSH-Schlüssel im OpenSSH- oder PEM-Format',
 };
 
 let lang = 'en';

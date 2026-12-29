@@ -1,10 +1,18 @@
 # ewake
 
-**Download (1.9.1):**
+**Download (1.9.2):**
 [macOS](https://github.com/ewaldj/ewake/releases/latest/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-arm64.zip) ·
 [SHA-256](https://github.com/ewaldj/ewake/releases/latest/download/SHA256SUMS)
+
+**Server with web UI:**
+Linux [x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-linux-amd64.tar.gz) ·
+[ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-linux-arm64.tar.gz) ·
+[ARM 32 bit](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-linux-armv6.tar.gz) ·
+[macOS](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-macos.tar.gz) ·
+Windows [x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-windows-amd64.zip) ·
+[ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-server-windows-arm64.zip)
 
 Wake on LAN manager for macOS and Windows. Wakes, checks and shuts down many hosts from one window.
 
@@ -14,7 +22,7 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 
 ## Features
 
-- Hosts in a tree of groups, with filter and multi-select
+- Hosts in a tree of groups, with a filter for all fields and one per column, and multi-select
 - Wake one host, a selection, a group or a pasted MAC list
 - MAC addresses in any common format (`:` `.` `-` or no separator)
 - Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
@@ -23,6 +31,7 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 - Number of online hosts on the Dock icon (macOS) and the taskbar icon (Windows)
 - Backup and restore of the configuration
 - UI in English (default) and German
+- `ewake-server`: the same as a service with a web UI (HTTPS), for Linux, macOS and Windows
 
 ## Requirements
 
@@ -40,6 +49,47 @@ Unzip and start, no installer. The programs are not signed by a registered devel
 - macOS: System Settings › Privacy & Security › Open Anyway
 - Windows: More info › Run anyway
 
+## Server
+
+`ewake-server` runs as a service. The UI opens in a browser, also on a phone. It must be in the same network as the hosts, or the router must forward the broadcasts.
+
+Linux with systemd, including Raspberry Pi OS (macOS: use the macOS archive):
+
+```sh
+tar xzf ewake-server-linux-arm64.tar.gz
+sudo ./ewake-server install
+```
+
+Windows (terminal as administrator):
+
+```powershell
+.\ewake-server.exe install
+```
+
+`install` prints the address, the user `admin`, a generated password and the fingerprint of the certificate. Default port: 8443. Run it again with a newer version to update; data and password are kept.
+
+| Command | Purpose |
+|---|---|
+| `install -listen :443` | other port or address |
+| `install -cert file -key file` | own certificate (PEM); a renewed file is loaded without restart |
+| `passwd -data <folder>` | reset the password; the folder can be omitted for the installed service |
+| `uninstall` | remove the service, keep the data |
+| `run -data <folder>` | run in the terminal, without installation (set a password first) |
+
+| System | Service | Runs as | Data |
+|---|---|---|---|
+| Linux | systemd `ewake-server` | `ewake` | `/var/lib/ewake-server` |
+| macOS | LaunchDaemon `cc.jeitler.ewake-server` | `_ewake` | `/Library/Application Support/ewake-server` |
+| Windows | service `ewake-server` | LocalService | `%ProgramData%\ewake-server` |
+
+- HTTPS only (TLS 1.2 or later). Without your own certificate a self-signed one is created and the browser warns at the first visit.
+- One user; sign-in is limited after 5 failed attempts (1 to 15 minutes). Sessions end after 12 hours without use.
+- The service user must be able to read your own certificate and key. On Linux, files in `/home` and `/root` are not accessible.
+- Passwords of the hosts: AES-256-GCM in `secrets.json`, the key is in `secret.key` in the same folder. Administrators of the server can decrypt them.
+- Move hosts from the app: Backup in the app, Restore in the web UI, then enter the passwords again.
+- Firewall: Windows opens the port for private and domain networks. On Linux open it yourself, e.g. `sudo ufw allow 8443/tcp`.
+- Do not expose it to the internet; use a VPN.
+
 ## Build
 
 Needs a Mac with Go 1.27.4 or later and the Xcode command line tools. No Node.js required.
@@ -55,8 +105,9 @@ cd ewake
 | `ewake.app`, `ewake-macos.zip` | macOS, universal |
 | `ewake-windows-amd64.exe`, `.zip` | Windows, Intel/AMD 64 bit |
 | `ewake-windows-arm64.exe`, `.zip` | Windows, ARM64 |
+| `ewake-server-*` | server for Linux, macOS and Windows |
 
-The ZIP files and `SHA256SUMS` for the GitHub release are in `dist/release/`. The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
+The archives and `SHA256SUMS` for the GitHub release are in `dist/release/`. The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
 
 ## MAC list
 
@@ -139,7 +190,7 @@ Settings › Configuration:
 ## Development
 
 ```sh
-go test ./core                                    # tests
+go test ./core ./cmd/ewake-server                 # tests
 EWAKE_DATA=/tmp/hosts.json go run ./cmd/devserver # UI in a browser: http://127.0.0.1:8765
 ./build/icon/build.sh                             # rebuild icons and Windows resources
 ```
@@ -148,6 +199,7 @@ EWAKE_DATA=/tmp/hosts.json go run ./cmd/devserver # UI in a browser: http://127.
 |---|---|
 | `main.go` | app window ([Wails](https://wails.io)) |
 | `core/` | Wake on LAN, checks, shutdown, storage |
+| `cmd/ewake-server/` | service with web UI |
 | `frontend/` | UI in HTML, CSS and JavaScript; German texts in `lang.js` |
 | `build/icon/` | icon generator |
 

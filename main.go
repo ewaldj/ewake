@@ -2,13 +2,12 @@ package main
 
 import (
 	"context"
-	"embed"
-	"io/fs"
 	"log"
 	goruntime "runtime"
 	"time"
 
 	"github.com/ewaldj/ewake/core"
+	"github.com/ewaldj/ewake/frontend"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
@@ -16,9 +15,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-//go:embed frontend
-var assets embed.FS
 
 type App struct {
 	ctx context.Context
@@ -82,14 +78,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	front, err := fs.Sub(assets, "frontend")
-	if err != nil {
-		log.Fatal(err)
-	}
 	app := &App{svc: svc}
 	opts := &options.App{
 		Title: "ewake", Width: 1180, Height: 740, MinWidth: 1020, MinHeight: 460,
-		AssetServer: &assetserver.Options{Assets: front},
+		AssetServer: &assetserver.Options{Assets: frontend.Files},
 		OnStartup: func(ctx context.Context) {
 			app.ctx = ctx
 			core.Run(ctx, svc, func(s core.Status) { runtime.EventsEmit(ctx, "status", s) })

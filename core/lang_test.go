@@ -30,7 +30,7 @@ func TestTranslations(t *testing.T) {
 	ui, core := keys(uiText), keys(coreText)
 
 	n := 0
-	for _, x := range regexp.MustCompile(`\bT\('((?:[^'\\]|\\.)*)'`).FindAllStringSubmatch(read("../frontend/app.js"), -1) {
+	for _, x := range regexp.MustCompile(`\bT\('((?:[^'\\]|\\.)*)'`).FindAllStringSubmatch(read("../frontend/app.js")+read("../cmd/ewake-server/web/web.js")+read("../cmd/ewake-server/web/login.js"), -1) {
 		if n++; !ui[x[1]] {
 			t.Errorf("UI: %q is missing", x[1])
 		}
@@ -39,10 +39,11 @@ func TestTranslations(t *testing.T) {
 		t.Errorf("only %d texts found in app.js", n)
 	}
 
-	same := map[string]bool{"%1 ms": true, "Online · ": true, "WinRM: ": true, "SSH: %1": true, "WinRM: %1": true, "%1: %2": true, "key read only": true, " (not sent to %1)": true}
+	same := map[string]bool{"%1 ms": true, "Online · ": true, "WinRM: ": true, "SSH: %1": true, "WinRM: %1": true, "%1: %2": true, "key read only": true, "secrets.json: %1": true, "secret.key: %1": true, "secret.key: %1 bytes instead of 32": true, " (not sent to %1)": true}
 	calls := regexp.MustCompile(`(?:errors\.New|Errorf|Sprintf)\(("(?:[^"\\]|\\.)*")|Status\{[^,]+, "\w+", ("(?:[^"\\]|\\.)*")|(?:p\.State, p\.Text = "\w+", |j\.err = |e\.Error = )("(?:[^"\\]|\\.)*")`)
 	verb := regexp.MustCompile(`%[a-z]`)
 	files, _ := filepath.Glob("*.go")
+	files = append(files, "../cmd/ewake-server/auth.go")
 	n = 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {

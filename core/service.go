@@ -50,7 +50,7 @@ func NewService(path string) (*Service, error) {
 		return nil, err
 	}
 	return &Service{path: path, warning: warn, d: d, status: map[string]Status{},
-		busy: map[string]*task{}, secrets: osSecrets{}, ping: ping, winrm: runWinRM,
+		busy: map[string]*task{}, secrets: &osSecrets{}, ping: ping, winrm: runWinRM,
 		emit: func(Status) {}, slots: make(chan struct{}, 128), retry: 2 * time.Second}, nil
 }
 

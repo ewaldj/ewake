@@ -107,8 +107,11 @@ func migrate(d *data) {
 	}
 }
 
-func save(path string, d data) error {
-	b, err := json.MarshalIndent(d, "", "  ")
+func save(path string, d data) error { return WriteJSON(path, d) }
+
+// WriteJSON replaces the file in one step and makes it readable for the owner only.
+func WriteJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}

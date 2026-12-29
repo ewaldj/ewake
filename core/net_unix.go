@@ -16,9 +16,13 @@ import (
 
 // ping uses unprivileged ICMP sockets, no admin rights needed.
 func ping(ctx context.Context, ip netip.Addr, timeout time.Duration) (time.Duration, error) {
+	var to net.Addr = &net.UDPAddr{IP: ip.AsSlice()}
 	c, err := icmp.ListenPacket("udp4", "0.0.0.0")
-	if err != nil {
-		return 0, err
+	if err != nil { // Linux without net.ipv4.ping_group_range: raw socket, needs CAP_NET_RAW
+		to = &net.IPAddr{IP: ip.AsSlice()}
+		if c, err = icmp.ListenPacket("ip4:icmp", "0.0.0.0"); err != nil {
+			return 0, err
+		}
 	}
 	defer c.Close()
 	stop := context.AfterFunc(ctx, func() { c.Close() })
@@ -33,7 +37,7 @@ func ping(ctx context.Context, ip netip.Addr, timeout time.Duration) (time.Durat
 	}
 	start := time.Now()
 	c.SetDeadline(start.Add(timeout))
-	if _, err := c.WriteTo(raw, &net.UDPAddr{IP: ip.AsSlice()}); err != nil {
+	if _, err := c.WriteTo(raw, to); err != nil {
 		return 0, err
 	}
 	buf := make([]byte, 1500)
