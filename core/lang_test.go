@@ -81,11 +81,16 @@ func TestLanguage(t *testing.T) {
 	if s.SaveSettings(n) == nil {
 		t.Fatal("unknown language allowed")
 	}
-	n.Language = "de"
+	if n.SearchFilter || n.NoColumnFilters {
+		t.Fatal("default is not the filter per column")
+	}
+	n.Language, n.SearchFilter, n.NoColumnFilters = "de", true, true
 	if err := s.SaveSettings(n); err != nil {
 		t.Fatal(err)
 	}
 	if s, _ = NewService(p); s.GetState().Settings.Language != "de" {
 		t.Fatal("language not saved")
+	} else if n = s.GetState().Settings; !n.SearchFilter || !n.NoColumnFilters {
+		t.Fatal("filter not saved")
 	}
 }

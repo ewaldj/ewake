@@ -32,9 +32,37 @@ const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) {
 async function reload() {
   S = await api.GetState();
   setLang(S.settings.language);
+  // A hidden filter must not hide hosts.
+  showFilter('.filter', S.settings.searchFilter); showFilter('.cols', !S.settings.noColumnFilters);
   const ids = new Set(S.hosts.map(h => h.id));
   for (const id of selected) if (!ids.has(id)) selected.delete(id);
   render();
+}
+
+function showFilter(sel, on) {
+  const e = document.querySelector(sel); e.hidden = !on;
+  if (!on) for (const x of e.querySelectorAll('input,select')) x.value = '';
+}
+
+// Order of the hosts within a group; kept per computer or browser.
+let sort = { by: 'name', desc: false };
+try { const s = JSON.parse(localStorage.getItem('sort')); if (document.querySelector(`[data-sort="${s.by}"]`)) sort = { by: s.by, desc: !!s.desc }; } catch { /* default */ }
+const states = ['online', 'waking', 'stopping', 'offline', 'error'];
+const sortKey = {
+  name: h => h.name,
+  status: h => { const i = states.indexOf(stateOf(h)); return i < 0 ? '' : String(i); },
+  mac: h => key(h.mac),
+  address: h => h.address,
+  description: h => [h.description, h.location].filter(Boolean).join(' · '),
+};
+function byColumn(a, b) {
+  const x = sortKey[sort.by](a) || '', y = sortKey[sort.by](b) || '';
+  if (!x !== !y) return x ? -1 : 1; // empty values always last
+  const c = sort.by === 'mac' ? (x < y ? -1 : x > y ? 1 : 0) : cmp(x, y);
+  return (sort.desc ? -c : c) || cmp(a.name, b.name);
+}
+function paintSort() {
+  for (const b of document.querySelectorAll('[data-sort]')) { const on = b.dataset.sort === sort.by; b.dataset.dir = on ? (sort.desc ? 'desc' : 'asc') : ''; b.setAttribute('aria-pressed', on); }
 }
 
 function groupPath(id) {
@@ -68,7 +96,7 @@ function render() {
   const at = id => kids[id] ??= { groups: [], hosts: [] };
   for (const g of S.groups) at(g.parentId).groups.push(g);
   for (const h of S.hosts) if (!match || match(h)) at(h.groupId).hosts.push(h);
-  for (const k of Object.values(kids)) { k.groups.sort((a, b) => cmp(a.name, b.name)); k.hosts.sort((a, b) => cmp(a.name, b.name)); }
+  for (const k of Object.values(kids)) { k.groups.sort((a, b) => sort.by === 'name' && sort.desc ? cmp(b.name, a.name) : cmp(a.name, b.name)); k.hosts.sort(byColumn); }
   visible = []; rowEls = new Map();
   const frag = document.createDocumentFragment();
   const walk = (id, depth, show) => {
@@ -398,8 +426,11 @@ function settingsDialog() {
   const s = S.settings, num = v => el('input', { type: 'number', value: v, min: 0, step: 1 });
   const bc = el('textarea', { rows: 7, value: s.broadcasts.join('\n'), spellcheck: false }), wt = num(s.wakeTimeout), ci = num(s.checkInterval);
   const lg = el('select', {}, el('option', { value: 'en' }, 'English'), el('option', { value: 'de' }, 'Deutsch')); lg.value = s.language;
+  const fc = el('input', { type: 'checkbox', checked: !s.noColumnFilters }), fq = el('input', { type: 'checkbox', checked: s.searchFilter });
   dialog(T('Settings'), [
     field(T('Language'), lg),
+    el('div', { className: 'f', role: 'group', 'aria-label': T('Filter') }, el('label', {}, T('Filter')), el('div', { className: 'opts' },
+      el('label', {}, fc, T('One field per column')), el('label', {}, fq, T('One field for all columns')))),
     field(T('Broadcast addresses'), bc, T('Any number, one per line. Allowed: 192.168.1.255, 192.168.1.255:7 (other port, default 9), 192.168.1.0/24 and a comment after #.')),
     el('div', { className: 'f' }, el('span'), el('div', {}, el('button', { type: 'button', onclick: guard(async () => {
       const have = lines(bc.value).map(l => l.split('#')[0].trim()), add = (await api.LocalBroadcasts()).filter(b => !have.includes(b.split('#')[0].trim()));
@@ -416,7 +447,7 @@ function settingsDialog() {
     native.SignOut ? el('div', { className: 'f' }, el('label', {}, T('Account')), el('div', { className: 'pick' },
       el('button', { type: 'button', onclick: passwordDialog }, T('Change password …')), el('button', { type: 'button', onclick: guard(() => native.SignOut()) }, T('Sign out')))) : null
   ].filter(Boolean), [{ label: T('About'), run: () => { $('about').showModal(); return false; } }, 'grow', cancel, { label: T('Save'), primary: true, run: async () => {
-    await api.SaveSettings({ broadcasts: lines(bc.value), wakeTimeout: Math.trunc(+wt.value), checkInterval: Math.trunc(+ci.value), language: lg.value }); await reload();
+    await api.SaveSettings({ broadcasts: lines(bc.value), wakeTimeout: Math.trunc(+wt.value), checkInterval: Math.trunc(+ci.value), language: lg.value, searchFilter: fq.checked, noColumnFilters: !fc.checked }); await reload();
   } }]);
 }
 
@@ -537,7 +568,13 @@ function moveDialog(ids) {
 $('all').onchange = e => pick(visible, e.target.checked);
 const filters = ['q', 'fname', 'fmac', 'faddr', 'fdesc'];
 let qt; for (const id of filters) $(id).oninput = () => { clearTimeout(qt); qt = setTimeout(render, 120); };
-$('fclear').onclick = () => { for (const id of [...filters, 'fstate']) $(id).value = ''; render(); $('q').focus(); };
+$('fclear').onclick = () => { for (const id of [...filters, 'fstate']) $(id).value = ''; render(); focusFilter(); };
+const focusFilter = () => { const e = $(S.settings.searchFilter ? 'q' : 'fname'); e.focus(); e.select(); };
+paintSort();
+for (const b of document.querySelectorAll('[data-sort]')) b.onclick = () => {
+  sort = { by: b.dataset.sort, desc: sort.by === b.dataset.sort && !sort.desc };
+  localStorage.setItem('sort', JSON.stringify(sort)); paintSort(); render();
+};
 $('fstate').onchange = render;
 $('expand').onclick = () => { closed.clear(); saveClosed(); render(); };
 $('collapse').onclick = () => { S.groups.forEach(g => closed.add(g.id)); saveClosed(); render(); };
@@ -557,7 +594,7 @@ $('tree').addEventListener('scroll', closeMenu);
 window.addEventListener('blur', closeMenu);
 window.addEventListener('resize', closeMenu);
 document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.drop').forEach(n => n.classList.remove('drop')); });
-document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'f' && !$('dlg').open) { e.preventDefault(); $('q').focus(); $('q').select(); } });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'f' && !$('dlg').open) { e.preventDefault(); focusFilter(); } });
 
 let pending = false;
 window.runtime.EventsOn('status', st => {
@@ -568,7 +605,7 @@ window.runtime.EventsOn('status', st => {
   if (r) paintStatus(r.children[2], st);
   if (!pending && before !== st.state) {
     pending = true;
-    setTimeout(() => { pending = false; $('fstate').value ? render() : summary(); }, 200);
+    setTimeout(() => { pending = false; $('fstate').value || sort.by === 'status' ? render() : summary(); }, 200);
   }
 });
 guard(async () => { await reload(); if (S.warning) toast(M(S.warning)); })();

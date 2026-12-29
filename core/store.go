@@ -39,6 +39,9 @@ type Settings struct {
 	WakeTimeout   int      `json:"wakeTimeout"`   // seconds
 	CheckInterval int      `json:"checkInterval"` // seconds, 0 = off
 	Language      string   `json:"language"`      // en | de; texts are in frontend/lang.js
+	// Both false = default: filter per column only
+	SearchFilter    bool `json:"searchFilter"` // one field for all columns
+	NoColumnFilters bool `json:"noColumnFilters"`
 }
 
 const dataVersion = 2

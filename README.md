@@ -1,6 +1,6 @@
 # ewake
 
-**Download (1.9.2):**
+**Download (1.9.3):**
 [macOS](https://github.com/ewaldj/ewake/releases/latest/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-arm64.zip) ·
@@ -22,7 +22,9 @@ Written by Ewald Jeitler — <https://www.jeitler.cc>
 
 ## Features
 
-- Hosts in a tree of groups, with a filter for all fields and one per column, and multi-select
+- Hosts in a tree of groups, with multi-select
+- Filter per column, or one field for all columns, or both (Settings)
+- Sort by any column, ascending or descending: click the column title
 - Wake one host, a selection, a group or a pasted MAC list
 - MAC addresses in any common format (`:` `.` `-` or no separator)
 - Any number of broadcast addresses, globally or per host (default `255.255.255.255`)
