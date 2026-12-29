@@ -25,10 +25,11 @@ rm -rf "$APP"; mv $T/ewake.app "$APP"; mv $T/ewake-windows-*.exe dist/
 rm -f dist/ewake-macos.zip; ditto -c -k --norsrc --keepParent "$APP" dist/ewake-macos.zip
 rm -rf $T
 
-# Files for the download links in the README
+# Files for the GitHub release; the README links to the latest one. Publish after pushing:
+# gh release create v$V dist/release/* --title "ewake $V"
 (cd dist
 for a in amd64 arm64; do rm -f ewake-windows-$a.zip; zip -qX ewake-windows-$a.zip ewake-windows-$a.exe; done
-mkdir -p ../download; cp ewake-macos.zip ewake-windows-{amd64,arm64}.zip ../download/
-cd ../download; shasum -a 256 *.zip > SHA256SUMS)
+rm -rf release; mkdir release; mv ewake-macos.zip ewake-windows-{amd64,arm64}.zip release/
+cd release; shasum -a 256 *.zip > SHA256SUMS)
 sed -i '' "s/^\*\*Download ([0-9.]*):/**Download ($V):/" README.md
-ls -lh dist download
+ls -lh dist dist/release

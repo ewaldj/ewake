@@ -1,10 +1,10 @@
 # ewake
 
 **Download (1.9.1):**
-[macOS](https://github.com/ewaldj/ewake/raw/main/download/ewake-macos.zip) ·
-[Windows x64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-amd64.zip) ·
-[Windows ARM64](https://github.com/ewaldj/ewake/raw/main/download/ewake-windows-arm64.zip) ·
-[SHA-256](https://github.com/ewaldj/ewake/raw/main/download/SHA256SUMS)
+[macOS](https://github.com/ewaldj/ewake/releases/latest/download/ewake-macos.zip) ·
+[Windows x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-amd64.zip) ·
+[Windows ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-arm64.zip) ·
+[SHA-256](https://github.com/ewaldj/ewake/releases/latest/download/SHA256SUMS)
 
 Wake on LAN manager for macOS and Windows. Wakes, checks and shuts down many hosts from one window.
 
@@ -56,7 +56,7 @@ cd ewake
 | `ewake-windows-amd64.exe`, `.zip` | Windows, Intel/AMD 64 bit |
 | `ewake-windows-arm64.exe`, `.zip` | Windows, ARM64 |
 
-The ZIP files and `SHA256SUMS` are also copied to `download/`. The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
+The ZIP files and `SHA256SUMS` for the GitHub release are in `dist/release/`. The macOS app is signed ad hoc, not notarized. The Windows programs are not signed.
 
 ## MAC list
 
