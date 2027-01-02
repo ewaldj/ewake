@@ -39,11 +39,13 @@ var methods = map[string]bool{
 var logged = map[string]bool{"WakeHosts": true, "WakeList": true, "ShutdownHosts": true, "DeleteHosts": true, "DeleteGroup": true, "RestoreBackup": true}
 
 type server struct {
-	svc  *core.Service
-	auth *auth
-	keys string // folder for uploaded SSH keys
-	mu   sync.Mutex
-	subs map[chan []byte]bool
+	svc   *core.Service
+	auth  *auth
+	certs *certs
+	dir   string
+	keys  string // folder for uploaded SSH keys
+	mu    sync.Mutex
+	subs  map[chan []byte]bool
 }
 
 func newServer(ctx context.Context, dir string, cfg *configFile) (*server, error) {
@@ -56,7 +58,11 @@ func newServer(ctx context.Context, dir string, cfg *configFile) (*server, error
 		return nil, err
 	}
 	core.UseSecrets(svc, sec)
-	s := &server{svc: svc, auth: newAuth(cfg), keys: filepath.Join(dir, "keys"), subs: map[chan []byte]bool{}}
+	ce, err := newCerts(dir, cfg)
+	if err != nil {
+		return nil, err
+	}
+	s := &server{svc: svc, auth: newAuth(cfg), certs: ce, dir: dir, keys: filepath.Join(dir, "keys"), subs: map[chan []byte]bool{}}
 	core.Run(ctx, svc, func(st core.Status) { s.publish(st) })
 	return s, nil
 }
@@ -112,6 +118,9 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) { s.auth.end(w, r); reply(w, nil, nil) })
 	mux.HandleFunc("POST /password", private(s.password))
 	mux.HandleFunc("POST /sshkey", private(s.sshKey))
+	mux.HandleFunc("GET /certificate", private(s.certInfo))
+	mux.HandleFunc("POST /certificate", private(s.certInstall))
+	mux.HandleFunc("POST /certificate/reset", private(s.certReset))
 	mux.HandleFunc("POST /call/{method}", private(s.call))
 	mux.HandleFunc("GET /events", s.events)
 
@@ -317,10 +326,6 @@ func serve(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	ce, err := newCerts(dir, c)
-	if err != nil {
-		return err
-	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	s, err := newServer(ctx, dir, cfg)
@@ -332,11 +337,11 @@ func serve(ctx context.Context, dir string) error {
 		return err
 	}
 	h := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10,
-		TLSConfig:   &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: ce.get},
+		TLSConfig:   &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: s.certs.get},
 		ErrorLog:    log.New(io.Discard, "", 0), // only failed handshakes, e.g. for a self-signed certificate
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	log.Printf("ewake-server %s on https://%s, data in %s", version(), l.Addr(), dir)
-	log.Printf("certificate SHA-256 %s", ce.fingerprint())
+	log.Printf("certificate SHA-256 %s", s.certs.fingerprint())
 	done := make(chan error, 1)
 	go func() { done <- h.ServeTLS(l, "", "") }()
 	select {

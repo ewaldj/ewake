@@ -44,9 +44,11 @@ func testServer(t *testing.T) (*httptest.Server, *server, string) {
 	return h, s, dir
 }
 
-func browser(h *httptest.Server) *http.Client {
+func browser(h *httptest.Server) *http.Client { return browserFor(h.Client().Transport) }
+
+func browserFor(tr http.RoundTripper) *http.Client {
 	jar, _ := cookiejar.New(nil)
-	return &http.Client{Transport: h.Client().Transport, Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Transport: tr, Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
 func post(t *testing.T, c *http.Client, to, body string) (int, string) {
@@ -75,12 +77,12 @@ func TestNothingWithoutSignIn(t *testing.T) {
 			t.Errorf("%s: %d", m, st)
 		}
 	}
-	for _, p := range []string{"/password", "/sshkey"} {
+	for _, p := range []string{"/password", "/sshkey", "/certificate", "/certificate/reset"} {
 		if st, _ := post(t, c, h.URL+p, "{}"); st != 401 {
 			t.Errorf("%s: %d", p, st)
 		}
 	}
-	for p, want := range map[string]int{"/": 303, "/events": 401, "/session": 401, "/login": 200, "/style.css": 200, "/web.js": 200, "/hosts.json": 404, "/embed.go": 404} {
+	for p, want := range map[string]int{"/": 303, "/events": 401, "/session": 401, "/certificate": 401, "/login": 200, "/style.css": 200, "/web.js": 200, "/hosts.json": 404, "/embed.go": 404} {
 		r, err := c.Get(h.URL + p)
 		if err != nil {
 			t.Fatal(err)
@@ -136,7 +138,7 @@ func TestSession(t *testing.T) {
 	}
 	// new password: this browser stays signed in, the other one does not
 	signIn(t, b, h.URL, testPassword)
-	for body, want := range map[string]string{`{"old":"x","new":"new password 1"}`: "Wrong user", `{"old":"` + testPassword + `","new":"short"}`: "at least 10"} {
+	for body, want := range map[string]string{`{"old":"x","new":"new password 1"}`: "Wrong user", `{"old":"` + testPassword + `","new":""}`: "enter a password"} {
 		if _, got := post(t, a, h.URL+"/password", body); !strings.Contains(got, want) {
 			t.Error(got)
 		}
@@ -284,12 +286,12 @@ func TestMethodList(t *testing.T) {
 
 func TestCertificate(t *testing.T) {
 	dir := t.TempDir()
-	s, err := newCerts(dir, config{})
+	s, err := newCerts(dir, newConfigFile(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
 	first := s.fingerprint()
-	if s2, err := newCerts(dir, config{}); err != nil || s2.fingerprint() != first {
+	if s2, err := newCerts(dir, newConfigFile(dir)); err != nil || s2.fingerprint() != first {
 		t.Fatal("not kept", err)
 	}
 	leaf := s.cur.Leaf
@@ -298,9 +300,15 @@ func TestCertificate(t *testing.T) {
 	if _, err := leaf.Verify(x509.VerifyOptions{Roots: pool, DNSName: "localhost"}); err != nil {
 		t.Error(err)
 	}
+	with := func(cert, key string) *configFile {
+		f := newConfigFile(t.TempDir())
+		f.set(func(c *config) { c.Cert, c.Key = cert, key })
+		return f
+	}
 	// own certificate, replaced while running
-	other, _ := newCerts(t.TempDir(), config{})
-	own, err := newCerts(dir, config{Cert: s.cert, Key: s.key})
+	otherDir := t.TempDir()
+	other, _ := newCerts(otherDir, newConfigFile(otherDir))
+	own, err := newCerts(dir, with(s.cert, s.key))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +323,7 @@ func TestCertificate(t *testing.T) {
 	if own.fingerprint() != other.fingerprint() {
 		t.Error("new certificate not used")
 	}
-	if _, err := newCerts(dir, config{Cert: s.cert}); err == nil {
+	if _, err := newCerts(dir, with(s.cert, "")); err == nil {
 		t.Error("certificate without key accepted")
 	}
 }

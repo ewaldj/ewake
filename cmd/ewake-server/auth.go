@@ -10,7 +10,6 @@ import (
 	"net/netip"
 	"sync"
 	"time"
-	"unicode/utf8"
 )
 
 const (
@@ -167,8 +166,8 @@ func (a *auth) end(w http.ResponseWriter, r *http.Request) {
 }
 
 func checkNewPassword(pw string) error {
-	if utf8.RuneCountInString(pw) < minPassword {
-		return fmt.Errorf("Please choose a password with at least %d characters", minPassword)
+	if pw == "" {
+		return errors.New("Please enter a password")
 	}
 	if len(pw) > 1000 {
 		return errors.New("The password is too long")

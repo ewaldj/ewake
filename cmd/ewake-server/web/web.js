@@ -4,7 +4,7 @@
   const toLogin = () => { location.replace('login'); return new Promise(() => {}); };
   const post = async (path, body, type = 'application/json') => {
     let r;
-    try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': type }, body }); } catch { throw T('The server cannot be reached'); }
+    try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': type }, body }); } catch { throw T('The server cannot be reached'); }
     if (r.status === 401) return toLogin();
     if (!r.ok) throw `HTTP ${r.status}`;
     const j = await r.json();
@@ -39,6 +39,14 @@
         return name;
       },
       ChangePassword: (old, pw) => post('password', JSON.stringify({ old, new: pw })),
+      Certificate: () => post('certificate'),
+      // files: one PFX file, or certificate, chain and key as PEM files
+      InstallCertificate: async (files, password) => {
+        if ([...files].reduce((n, f) => n + f.size, 0) > 1 << 20) throw T('The files are too large');
+        const b64 = f => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => bad(r.error); r.readAsDataURL(f); });
+        return post('certificate', JSON.stringify({ files: await Promise.all([...files].map(b64)), password }));
+      },
+      ResetCertificate: () => post('certificate/reset', '{}'),
       SignOut: async () => { await post('logout', ''); return toLogin(); },
     } },
   };

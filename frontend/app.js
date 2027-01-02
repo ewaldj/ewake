@@ -445,7 +445,9 @@ function settingsDialog() {
       el('small', {}, T('Hosts, groups, settings and credentials without passwords.'))),
     field(T('Data file'), el('input', { type: 'text', value: S.dataPath, readOnly: true })),
     native.SignOut ? el('div', { className: 'f' }, el('label', {}, T('Account')), el('div', { className: 'pick' },
-      el('button', { type: 'button', onclick: passwordDialog }, T('Change password …')), el('button', { type: 'button', onclick: guard(() => native.SignOut()) }, T('Sign out')))) : null
+      el('button', { type: 'button', onclick: passwordDialog }, T('Change password …')), el('button', { type: 'button', onclick: guard(() => native.SignOut()) }, T('Sign out')))) : null,
+    native.Certificate ? el('div', { className: 'f' }, el('label', {}, T('Certificate')), el('div', { className: 'pick' },
+      el('button', { type: 'button', onclick: guard(certDialog) }, T('Certificate …')))) : null
   ].filter(Boolean), [{ label: T('About'), run: () => { $('about').showModal(); return false; } }, 'grow', cancel, { label: T('Save'), primary: true, run: async () => {
     await api.SaveSettings({ broadcasts: lines(bc.value), wakeTimeout: Math.trunc(+wt.value), checkInterval: Math.trunc(+ci.value), language: lg.value, searchFilter: fq.checked, noColumnFilters: !fc.checked }); await reload();
   } }]);
@@ -455,11 +457,34 @@ function settingsDialog() {
 function passwordDialog() {
   const pw = a => el('input', { type: 'password', autocomplete: a, required: true });
   const old = pw('current-password'), one = pw('new-password'), two = pw('new-password');
-  dialog(T('Change password'), [field(T('Current password'), old), field(T('New password'), one, T('At least 10 characters. All other browsers are signed out.')), field(T('Repeat'), two)],
+  dialog(T('Change password'), [field(T('Current password'), old), field(T('New password'), one, T('All other browsers are signed out.')), field(T('Repeat'), two)],
     ['grow', cancel, { label: T('Save'), primary: true, run: async () => {
       if (one.value !== two.value) throw T('The new passwords are different');
       await native.ChangePassword(old.value, one.value); toast(T('Password changed'));
     } }], false, $('sub'));
+}
+
+// ewake-server only. The page reloads afterwards, so that the browser checks the new certificate.
+async function certDialog() {
+  const c = await native.Certificate(), until = new Date(c.notAfter);
+  const files = el('input', { type: 'file', multiple: true, accept: '.pem,.crt,.cer,.key,.pfx,.p12' }), pw = el('input', { type: 'password', autocomplete: 'off' });
+  const info = (label, value, cls = '') => el('div', { className: 'f info' }, el('label', {}, label), el('span', { className: cls }, value));
+  const done = t => { toast(t); setTimeout(() => location.reload(), 2000); };
+  dialog(T('Certificate'), [
+    info(T('Type'), c.selfSigned ? T('Self-signed, created by ewake-server') : c.file ? T('From the file %1', c.file) : T('Installed by you')),
+    info(T('Valid for'), c.names.join(', ')),
+    c.host ? info('', T('It does not contain “%1”, so the browser warns at this address.', c.host), 'err') : null,
+    info(T('Issuer'), c.issuer),
+    info(T('Valid until'), until.toLocaleDateString(lang), until - Date.now() < 30 * 864e5 && !c.selfSigned ? 'err' : ''),
+    info('SHA-256', c.fingerprint, 'mac'),
+    el('h3', {}, T('Install another certificate')),
+    field(T('Files'), files, T('One PFX file, or the certificate, its chain and the private key as PEM files (select all together).')),
+    field(T('Password'), pw, T('Only for a PFX file with a password')),
+  ].filter(Boolean), [c.selfSigned ? null : { label: T('Use self-signed'), danger: true, run: async () => { await native.ResetCertificate(); done(T('The self-signed certificate is used again. The page reloads.')); } },
+    'grow', cancel, { label: T('Install'), primary: true, run: async () => {
+      if (!files.files.length) throw T('Please choose the files');
+      await native.InstallCertificate(files.files, pw.value); done(T('Certificate installed. The page reloads.'));
+    } }].filter(Boolean), false, $('sub'));
 }
 
 // Opens above the settings, which close after a restore because their values are outdated.

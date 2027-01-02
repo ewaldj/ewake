@@ -1,6 +1,6 @@
 # ewake
 
-**Download (1.9.3):**
+**Download (1.9.4):**
 [macOS](https://github.com/ewaldj/ewake/releases/latest/download/ewake-macos.zip) ·
 [Windows x64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-amd64.zip) ·
 [Windows ARM64](https://github.com/ewaldj/ewake/releases/latest/download/ewake-windows-arm64.zip) ·
@@ -73,7 +73,7 @@ Windows (terminal as administrator):
 | Command | Purpose |
 |---|---|
 | `install -listen :443` | other port or address |
-| `install -cert file -key file` | own certificate (PEM); a renewed file is loaded without restart |
+| `install -cert file -key file` | use certificate files of another program, e.g. Let's Encrypt (PEM); a renewed file is loaded without restart |
 | `passwd -data <folder>` | reset the password; the folder can be omitted for the installed service |
 | `uninstall` | remove the service, keep the data |
 | `run -data <folder>` | run in the terminal, without installation (set a password first) |
@@ -85,8 +85,9 @@ Windows (terminal as administrator):
 | Windows | service `ewake-server` | LocalService | `%ProgramData%\ewake-server` |
 
 - HTTPS only (TLS 1.2 or later). Without your own certificate a self-signed one is created and the browser warns at the first visit.
+- Own certificate: Settings › Certificate in the web UI. Choose one PFX file, or certificate, chain and private key as PEM files. It is used at once, without restart. The same dialog returns to the self-signed one.
 - One user; sign-in is limited after 5 failed attempts (1 to 15 minutes). Sessions end after 12 hours without use.
-- The service user must be able to read your own certificate and key. On Linux, files in `/home` and `/root` are not accessible.
+- With `install -cert`, the service user must be able to read both files. On Linux, files in `/home` and `/root` are not accessible.
 - Passwords of the hosts: AES-256-GCM in `secrets.json`, the key is in `secret.key` in the same folder. Administrators of the server can decrypt them.
 - Move hosts from the app: Backup in the app, Restore in the web UI, then enter the passwords again.
 - Firewall: Windows opens the port for private and domain networks. On Linux open it yourself, e.g. `sudo ufw allow 8443/tcp`.

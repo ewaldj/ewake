@@ -30,6 +30,7 @@ footer{border-top:1px solid var(--line);min-height:42px;color:var(--dim)}
 .head [data-sort][aria-pressed=true]{color:var(--text);font-weight:600}
 [data-dir=asc]::after{content:" ▲";font-size:9px}[data-dir=desc]::after{content:" ▼";font-size:9px}
 main{border-top:1px solid var(--line)}
+.info{margin-bottom:6px}.f.info>label{padding-top:0}.info>span{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.info>.err{margin:0}
 .opts{display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:6px}.opts label{display:flex;gap:6px;align-items:center}
 .f .opts input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
 .cols{padding-bottom:6px}
@@ -112,6 +113,6 @@ body{touch-action:manipulation}
 .head>:nth-child(7){grid-row:1}.head .acts button{padding:7px 4px}
 .filter{flex-wrap:wrap}.filter input{flex:1 0 100%}
 .cols{display:flex;padding-top:0}.cols input,.cols select{flex:1;height:36px}
-.f{grid-template-columns:1fr}.f small{grid-column:1}
+.f{grid-template-columns:1fr}.f small{grid-column:1}.btns{flex-wrap:wrap}
 }
 @media(max-width:960px) and (pointer:coarse){input:not([type=checkbox]),select,textarea{font-size:16px!important}}

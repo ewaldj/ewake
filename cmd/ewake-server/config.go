@@ -16,8 +16,6 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-const minPassword = 10
-
 type config struct {
 	Listen string `json:"listen"`
 	Cert   string `json:"cert"` // PEM files; empty = self-signed certificate in the data folder

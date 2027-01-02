@@ -43,7 +43,7 @@ func TestTranslations(t *testing.T) {
 	calls := regexp.MustCompile(`(?:errors\.New|Errorf|Sprintf)\(("(?:[^"\\]|\\.)*")|Status\{[^,]+, "\w+", ("(?:[^"\\]|\\.)*")|(?:p\.State, p\.Text = "\w+", |j\.err = |e\.Error = )("(?:[^"\\]|\\.)*")`)
 	verb := regexp.MustCompile(`%[a-z]`)
 	files, _ := filepath.Glob("*.go")
-	files = append(files, "../cmd/ewake-server/auth.go")
+	files = append(files, "../cmd/ewake-server/auth.go", "../cmd/ewake-server/certfile.go")
 	n = 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {

@@ -244,7 +244,7 @@ func install(listen, cert, key string) error {
 	if err != nil {
 		return err
 	}
-	ce, err := newCerts(dataDir, c)
+	ce, err := newCerts(dataDir, cfg)
 	if err != nil {
 		return err
 	}

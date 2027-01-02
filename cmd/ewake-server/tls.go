@@ -22,30 +22,42 @@ import (
 )
 
 // certs loads the certificate and loads it again when the files change, so a
-// renewed one (e.g. Let's Encrypt) needs no restart.
+// renewed one (e.g. Let's Encrypt) needs no restart. The same applies when
+// server.json names other files.
 type certs struct {
+	dir       string
+	cfg       *configFile
+	mu        sync.Mutex
 	cert, key string
 	self      bool
-	mu        sync.Mutex
 	cur       *tls.Certificate
 	stamp     [2]time.Time
 }
 
-func newCerts(dir string, c config) (*certs, error) {
-	if (c.Cert == "") != (c.Key == "") {
+func newCerts(dir string, cfg *configFile) (*certs, error) {
+	if c, _ := cfg.get(); (c.Cert == "") != (c.Key == "") {
 		return nil, errors.New("server.json: cert and key must be set together")
 	}
-	s := &certs{cert: c.Cert, key: c.Key}
-	if c.Cert == "" {
-		s.cert, s.key, s.self = filepath.Join(dir, "self-signed.crt"), filepath.Join(dir, "self-signed.key"), true
-	}
+	s := &certs{dir: dir, cfg: cfg}
 	_, err := s.get(nil)
 	return s, err
+}
+
+func (s *certs) choose() {
+	c, _ := s.cfg.get() // the last valid configuration in case of an error
+	self := c.Cert == "" && c.Key == ""
+	if self {
+		c.Cert, c.Key = filepath.Join(s.dir, "self-signed.crt"), filepath.Join(s.dir, "self-signed.key")
+	}
+	if c.Cert != s.cert || c.Key != s.key {
+		s.cert, s.key, s.self, s.stamp = c.Cert, c.Key, self, [2]time.Time{}
+	}
 }
 
 func (s *certs) get(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.choose()
 	var now [2]time.Time
 	for i, p := range []string{s.cert, s.key} {
 		if fi, err := os.Stat(p); err == nil {
